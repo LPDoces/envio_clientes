@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin — Exportar CSV</title>
+  <style>
+    body{font-family:Inter,Arial,sans-serif;background:#f3f4f6;padding:24px;margin:0;color:#0f172a}
+    .container{max-width:900px;margin:0 auto;background:#fff;padding:20px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.08)}
+    table{width:100%;border-collapse:collapse;margin-top:16px}
+    th,td{padding:8px;border-bottom:1px solid #e5e7eb;text-align:left;font-size:14px}
+    button{background:#2563eb;color:#fff;padding:10px 14px;border:none;border-radius:8px;cursor:pointer;margin-right:8px}
+    button.warn{background:#b91c1c}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Painel Administrativo</h1>
+    <p>Aqui você vê todos os envios feitos pelos clientes.</p>
+
+    <button id="downloadCsv">Baixar CSV</button>
+    <button id="clearAll" class="warn">Limpar tudo</button>
+
+    <table id="adminTable">
+      <thead>
+        <tr>
+          <th>Nome</th><th>Pedido</th><th>Rua</th><th>CEP</th><th>Cidade</th><th>País</th><th>Telefone</th><th>Email</th><th>Notas</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+
+<script>
+  const STORAGE_KEY = 'client_submissions_v1';
+  const tableBody = document.querySelector('#adminTable tbody');
+
+  function load(){ return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+  function save(data){ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+
+  function render(){
+    const list = load();
+    tableBody.innerHTML = '';
+    if(!list.length){
+      tableBody.innerHTML = '<tr><td colspan="9">Nenhum envio ainda</td></tr>';
+      return;
+    }
+    list.forEach(e=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${e.fullName||''}</td>
+        <td>${e.orderId||''}</td>
+        <td>${(e.street||'') + ' ' + (e.number||'')}</td>
+        <td>${e.postalCode||''}</td>
+        <td>${e.city||''}</td>
+        <td>${e.country||''}</td>
+        <td>${e.phone||''}</td>
+        <td>${e.email||''}</td>
+        <td>${e.notes||''}</td>`;
+      tableBody.appendChild(tr);
+    });
+  }
+
+  function exportCsv(){
+    const list = load();
+    if(!list.length){ alert('Nenhum dado para exportar.'); return; }
+
+    const fields = ['orderId','fullName','street','number','postalCode','city','country','phone','email','notes'];
+    const header = fields.join(',');
+    const rows = list.map(r => fields.map(f => '"'+String(r[f]||'').replace(/"/g,'""')+'"').join(','));
+    const csv = [header, ...rows].join('\n');
+
+    const blob = new Blob([csv], {type: 'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'enderecos.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  document.getElementById('downloadCsv').onclick = exportCsv;
+
+  document.getElementById('clearAll').onclick = () => {
+    if(confirm('Tem certeza que deseja excluir tudo?')){
+      save([]);
+      render();
+    }
+  };
+
+  render();
+</script>
+</body>
+</html>

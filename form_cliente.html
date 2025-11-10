@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Formulário de Envio</title>
+  <style>
+    body{font-family:Inter,Arial,sans-serif;background:#f7f9fc;padding:24px;margin:0;color:#0f172a}
+    .container{max-width:600px;margin:0 auto;background:#fff;padding:20px;border-radius:12px;box-shadow:0 4px 12px rgba(0,0,0,0.08)}
+    h1{font-size:20px;margin:0 0 12px}
+    form{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    label{font-size:13px;margin-bottom:4px;display:block}
+    input,select,textarea{width:100%;padding:10px;border:1px solid #d9dee3;border-radius:8px}
+    textarea{resize:vertical}
+    .full{grid-column:1/-1}
+    button{grid-column:1/-1;background:#2563eb;color:#fff;padding:12px;border:none;border-radius:8px;cursor:pointer;font-size:15px;margin-top:4px}
+    #msg{margin-top:10px;font-size:13px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Informações de Envio</h1>
+    <p>Preencha seus dados corretamente para envio do pedido.</p>
+
+    <form id="clientForm">
+      <div>
+        <label for="fullName">Nome completo *</label>
+        <input id="fullName" name="fullName" required />
+      </div>
+      <div>
+        <label for="orderId">Pedido / Referência</label>
+        <input id="orderId" name="orderId" />
+      </div>
+      <div>
+        <label for="street">Rua *</label>
+        <input id="street" name="street" required />
+      </div>
+      <div>
+        <label for="number">Número / Complemento</label>
+        <input id="number" name="number" />
+      </div>
+      <div>
+        <label for="postalCode">CEP (5 dígitos) *</label>
+        <input id="postalCode" name="postalCode" required pattern="\d{5}" />
+      </div>
+      <div>
+        <label for="city">Cidade *</label>
+        <input id="city" name="city" required />
+      </div>
+
+      <div class="full">
+        <label for="country">País *</label>
+        <select id="country" name="country" required>
+          <option value="Deutschland" selected>Deutschland</option>
+          <option value="Brasil">Brasil</option>
+          <option value="Portugal">Portugal</option>
+          <option value="Outro">Outro</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="phone">Telefone</label>
+        <input id="phone" name="phone" placeholder="+49..." />
+      </div>
+      <div>
+        <label for="email">E-mail</label>
+        <input id="email" name="email" type="email" />
+      </div>
+      <div class="full">
+        <label for="notes">Observações</label>
+        <textarea id="notes" name="notes" rows="3"></textarea>
+      </div>
+
+      <button type="submit">Enviar dados</button>
+      <div id="msg"></div>
+    </form>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'client_submissions_v1';
+
+    document.getElementById('clientForm').addEventListener('submit', function(e){
+      e.preventDefault();
+      const fm = new FormData(e.target);
+      const data = {};
+      for(const [k,v] of fm.entries()) data[k] = v.trim();
+
+      // valida CEP
+      if(!/^[0-9]{5}$/.test(data.postalCode || '')){
+        msg.textContent = 'CEP inválido. Use 5 dígitos.';
+        msg.style.color = '#b91c1c';
+        return;
+      }
+
+      // salva no localStorage (admin depois lê isso)
+      const list = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+      list.push(data);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+
+      e.target.reset();
+      msg.textContent = 'Dados enviados com sucesso!';
+      msg.style.color = '#15803d';
+      setTimeout(()=>msg.textContent='',3000);
+    });
+  </script>
+</body>
+</html>
